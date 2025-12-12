@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassGen Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom range slider styling */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #6366f1; /* indigo-500 */
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155; /* slate-700 */
+            border-radius: 2px;
+        }
+        /* Animation classes */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4 font-sans text-slate-100 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Main Card -->
+    <div class="w-full max-w-md bg-slate-800 rounded-3xl shadow-2xl border border-slate-700 overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-slate-900/50 p-6 border-b border-slate-700 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="p-2 bg-indigo-500/20 rounded-lg">
+                    <!-- Lock Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+                    PassGen Pro
+                </h1>
+            </div>
+            
+            <!-- Strength Badge -->
+            <div id="strength-badge" class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors duration-300 bg-red-500/10 text-red-400">
+                <span id="strength-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </span>
+                <span id="strength-text">Weak</span>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-6">
+            
+            <!-- Password Display Area -->
+            <div class="relative group">
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-700 hover:border-indigo-500/50 transition-all duration-300 shadow-inner min-h-[5rem] flex items-center justify-center relative">
+                    <div id="password-display" class="break-all font-mono text-xl sm:text-2xl text-center text-slate-100 tracking-wide px-8">
+                        Loading...
+                    </div>
+                    
+                    <!-- Copy Button -->
+                    <button id="copy-btn" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all active:scale-95 group-hover:opacity-100" title="Copy to Clipboard">
+                        <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <svg id="check-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    
+                    <!-- Copied Toast (Absolute positioning) -->
+                    <div id="copy-toast" class="absolute top-2 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded opacity-0 transition-opacity duration-300 pointer-events-none">
+                        Copied!
+                    </div>
+                </div>
+                
+                <!-- Strength Bar -->
+                <div class="h-1 w-full bg-slate-700 rounded-full mt-2 overflow-hidden">
+                    <div id="strength-bar" class="h-full bg-red-500 transition-all duration-500 ease-out w-0"></div>
+                </div>
+            </div>
+
+            <!-- Controls Container -->
+            <div class="space-y-6 bg-slate-900/30 p-4 rounded-2xl border border-slate-700/50">
+                
+                <!-- Length Slider -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label class="text-sm font-medium text-slate-400 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            Password Length
+                        </label>
+                        <span id="length-val" class="text-xl font-bold text-indigo-400 font-mono bg-indigo-500/10 px-3 py-1 rounded-lg">16</span>
+                    </div>
+                    <input type="range" id="length-range" min="6" max="32" value="16" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-500 font-mono">
+                        <span>6</span>
+                        <span>32</span>
+                    </div>
+                </div>
+
+                <!-- Options Grid -->
+                <div class="grid grid-cols-2 gap-3" id="options-grid">
+                    <!-- Checkboxes generated by JS or static -->
+                    <button class="option-btn flex items-center justify-between p-3 rounded-xl border border-indigo-500/50 bg-indigo-500/10 text-indigo-200 transition-all duration-200" data-id="uppercase">
+                        <span class="text-sm font-medium">Uppercase</span>
+                        <svg class="check-icon w-4 h-4 text-indigo-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    
+                    <button class="option-btn flex items-center justify-between p-3 rounded-xl border border-indigo-500/50 bg-indigo-500/10 text-indigo-200 transition-all duration-200" data-id="lowercase">
+                        <span class="text-sm font-medium">Lowercase</span>
+                        <svg class="check-icon w-4 h-4 text-indigo-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    
+                    <button class="option-btn flex items-center justify-between p-3 rounded-xl border border-indigo-500/50 bg-indigo-500/10 text-indigo-200 transition-all duration-200" data-id="numbers">
+                        <span class="text-sm font-medium">Numbers</span>
+                        <svg class="check-icon w-4 h-4 text-indigo-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    
+                    <button class="option-btn flex items-center justify-between p-3 rounded-xl border border-indigo-500/50 bg-indigo-500/10 text-indigo-200 transition-all duration-200" data-id="symbols">
+                        <span class="text-sm font-medium">Symbols</span>
+                        <svg class="check-icon w-4 h-4 text-indigo-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="generate-btn" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white rounded-xl font-bold text-lg shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 group">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                Generate New Password
+            </button>
+
+        </div>
+    </div>
+
+    <script>
+        // State
+        const state = {
+            length: 16,
+            options: {
+                uppercase: true,
+                lowercase: true,
+                numbers: true,
+                symbols: true
+            }
+        };
+
+        const CHAR_SETS = {
+            uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lowercase: 'abcdefghijklmnopqrstuvwxyz',
+            numbers: '0123456789',
+            symbols: '!@#$%^&*()_+~`|}{[]:;?><,./-='
+        };
+
+        // DOM Elements
+        const passwordDisplay = document.getElementById('password-display');
+        const lengthRange = document.getElementById('length-range');
+        const lengthVal = document.getElementById('length-val');
+        const generateBtn = document.getElementById('generate-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const optionBtns = document.querySelectorAll('.option-btn');
+        const strengthBar = document.getElementById('strength-bar');
+        const strengthBadge = document.getElementById('strength-badge');
+        const strengthText = document.getElementById('strength-text');
+        
+        // Functions
+        function calculateStrength(pass) {
+            let score = 0;
+            if (!pass) return 0;
+            if (pass.length > 8) score += 1;
+            if (pass.length > 12) score += 1;
+            if (/[A-Z]/.test(pass)) score += 1;
+            if (/[a-z]/.test(pass)) score += 1;
+            if (/[0-9]/.test(pass)) score += 1;
+            if (/[^A-Za-z0-9]/.test(pass)) score += 1;
+            return Math.min(score, 6);
+        }
+
+        function updateStrengthUI(score) {
+            const width = (score / 6) * 100;
+            strengthBar.style.width = `${width}%`;
+            
+            let colorClass, text, badgeClass;
+
+            if (score <= 2) {
+                colorClass = 'bg-red-500';
+                badgeClass = 'bg-red-500/10 text-red-400';
+                text = 'Weak';
+            } else if (score <= 4) {
+                colorClass = 'bg-yellow-500';
+                badgeClass = 'bg-yellow-500/10 text-yellow-400';
+                text = 'Moderate';
+            } else {
+                colorClass = 'bg-emerald-500';
+                badgeClass = 'bg-emerald-500/10 text-emerald-400';
+                text = 'Strong';
+            }
+
+            // Update Bar Color
+            strengthBar.className = `h-full transition-all duration-500 ease-out ${colorClass}`;
+            
+            // Update Badge
+            strengthBadge.className = `px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors duration-300 ${badgeClass}`;
+            strengthText.innerText = text;
+        }
+
+        function generatePassword() {
+            let charset = '';
+            let newPassword = '';
+            const mustInclude = [];
+
+            // Build Charset & Must Include
+            if (state.options.uppercase) {
+                charset += CHAR_SETS.uppercase;
+                mustInclude.push(CHAR_SETS.uppercase[Math.floor(Math.random() * CHAR_SETS.uppercase.length)]);
+            }
+            if (state.options.lowercase) {
+                charset += CHAR_SETS.lowercase;
+                mustInclude.push(CHAR_SETS.lowercase[Math.floor(Math.random() * CHAR_SETS.lowercase.length)]);
+            }
+            if (state.options.numbers) {
+                charset += CHAR_SETS.numbers;
+                mustInclude.push(CHAR_SETS.numbers[Math.floor(Math.random() * CHAR_SETS.numbers.length)]);
+            }
+            if (state.options.symbols) {
+                charset += CHAR_SETS.symbols;
+                mustInclude.push(CHAR_SETS.symbols[Math.floor(Math.random() * CHAR_SETS.symbols.length)]);
+            }
+
+            if (charset === '') return; // Should be prevented by UI logic
+
+            // Fill Randomly
+            for (let i = 0; i < state.length - mustInclude.length; i++) {
+                newPassword += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+
+            // Append mandatory chars and shuffle
+            newPassword += mustInclude.join('');
+            newPassword = newPassword.split('').sort(() => 0.5 - Math.random()).join('');
+
+            // Animation
+            passwordDisplay.classList.remove('fade-in');
+            void passwordDisplay.offsetWidth; // trigger reflow
+            passwordDisplay.classList.add('fade-in');
+            
+            passwordDisplay.textContent = newPassword;
+            updateStrengthUI(calculateStrength(newPassword));
+        }
+
+        function toggleOption(btn) {
+            const id = btn.dataset.id;
+            const activeCount = Object.values(state.options).filter(Boolean).length;
+            
+            // Prevent unchecking last option
+            if (activeCount === 1 && state.options[id]) {
+                // Shake animation or visual feedback could go here
+                return;
+            }
+
+            state.options[id] = !state.options[id];
+            
+            // Update UI
+            const checkIcon = btn.querySelector('.check-icon');
+            if (state.options[id]) {
+                btn.classList.remove('bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:bg-slate-750', 'hover:border-slate-600');
+                btn.classList.add('bg-indigo-500/10', 'border-indigo-500/50', 'text-indigo-200');
+                checkIcon.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:bg-slate-750', 'hover:border-slate-600');
+                btn.classList.remove('bg-indigo-500/10', 'border-indigo-500/50', 'text-indigo-200');
+                checkIcon.classList.add('hidden');
+            }
+        }
+
+        // Event Listeners
+        lengthRange.addEventListener('input', (e) => {
+            state.length = parseInt(e.target.value);
+            lengthVal.textContent = state.length;
+            generatePassword();
+        });
+
+        generateBtn.addEventListener('click', generatePassword);
+
+        optionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toggleOption(btn);
+                generatePassword(); // Regenerate immediately on option change
+            });
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const password = passwordDisplay.textContent;
+            
+            // Create temporary textarea to copy from
+            const textarea = document.createElement('textarea');
+            textarea.value = password;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            // Toggle Icons
+            const copyIcon = document.getElementById('copy-icon');
+            const checkIcon = document.getElementById('check-icon');
+            const toast = document.getElementById('copy-toast');
+
+            copyIcon.classList.add('hidden');
+            checkIcon.classList.remove('hidden');
+            toast.classList.remove('opacity-0');
+
+            setTimeout(() => {
+                copyIcon.classList.remove('hidden');
+                checkIcon.classList.add('hidden');
+                toast.classList.add('opacity-0');
+            }, 2000);
+        });
+
+        // Initialize
+        generatePassword();
+
+    </script>
+</body>
+</html>
+
